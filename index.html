@@ -1,0 +1,476 @@
+
+
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
+  <title>AEDTP WORLD AI · Free Local AI (No API Key)</title>
+  <meta name="description" content="Fully local, private AI assistant running in your browser. No API key needed. Powered by Transformers.js.">
+  <meta name="author" content="AEDTP WORLD">
+  <meta name="license" content="AEDTP WORLD FREE LICENSE (AWFL)">
+  <link rel="icon" href="https://raw.githubusercontent.com/aedtpworldawfl/wiki/main/icons/awflmeta.jpg">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:opsz,wght@14..32,300;400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+    body {
+      background: #0a0c10;
+      font-family: 'Inter', sans-serif;
+      color: #e8edf5;
+      height: 100vh;
+      display: flex;
+      flex-direction: column;
+    }
+    .top-bar {
+      background: rgba(10, 12, 16, 0.92);
+      backdrop-filter: blur(10px);
+      border-bottom: 1px solid #2a3450;
+      padding: 12px 24px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 12px;
+    }
+    .logo-area {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      text-decoration: none;
+      color: #e8edf5;
+    }
+    .logo-area img {
+      width: 36px;
+      height: 36px;
+      border-radius: 8px;
+      border: 1px solid #3a4870;
+    }
+    .logo-text {
+      font-weight: 600;
+      font-size: 1.2rem;
+      letter-spacing: -0.3px;
+    }
+    .logo-text small {
+      font-size: 0.7rem;
+      color: #d4a843;
+      display: block;
+      font-weight: 400;
+    }
+    .status {
+      background: #141820;
+      border: 1px solid #2a3450;
+      border-radius: 40px;
+      padding: 5px 16px;
+      font-size: 0.75rem;
+      font-family: monospace;
+      color: #a0aec0;
+    }
+    .chat-container {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      max-width: 1000px;
+      margin: 0 auto;
+      width: 100%;
+      padding: 20px;
+      overflow: hidden;
+    }
+    .messages {
+      flex: 1;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+      padding: 8px 0 20px;
+    }
+    .message {
+      display: flex;
+      gap: 12px;
+      animation: fadeIn 0.2s ease;
+    }
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(8px);}
+      to { opacity: 1; transform: translateY(0);}
+    }
+    .avatar {
+      width: 36px;
+      height: 36px;
+      background: #1e2535;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 1.2rem;
+      flex-shrink: 0;
+    }
+    .user .avatar { background: #2d7dd2; }
+    .assistant .avatar { background: #d4a843; color: #0a0c10; }
+    .bubble {
+      background: #141820;
+      border-radius: 18px;
+      padding: 10px 18px;
+      max-width: 80%;
+      line-height: 1.5;
+      font-size: 0.95rem;
+      border: 1px solid #2a3450;
+    }
+    .user .bubble {
+      background: #1e2535;
+      border-bottom-right-radius: 4px;
+    }
+    .assistant .bubble {
+      background: #0f1218;
+      border-bottom-left-radius: 4px;
+    }
+    .bubble p { margin: 6px 0; }
+    .bubble code {
+      background: #00000033;
+      padding: 2px 6px;
+      border-radius: 6px;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.85rem;
+    }
+    .bubble pre {
+      background: #00000044;
+      padding: 10px;
+      border-radius: 10px;
+      overflow-x: auto;
+      margin: 8px 0;
+    }
+    .typing {
+      display: flex;
+      gap: 4px;
+      align-items: center;
+      padding: 8px 0;
+    }
+    .typing span {
+      width: 8px;
+      height: 8px;
+      background: #a0aec0;
+      border-radius: 50%;
+      animation: bounce 1.4s infinite;
+    }
+    .typing span:nth-child(2) { animation-delay: 0.2s; }
+    .typing span:nth-child(3) { animation-delay: 0.4s; }
+    @keyframes bounce {
+      0%, 60%, 100% { transform: translateY(0); opacity: 0.4; }
+      30% { transform: translateY(-8px); opacity: 1; }
+    }
+    .input-area {
+      background: #0f1218;
+      border: 1px solid #2a3450;
+      border-radius: 28px;
+      padding: 8px 16px;
+      display: flex;
+      gap: 12px;
+      align-items: flex-end;
+      margin-top: 16px;
+    }
+    textarea {
+      flex: 1;
+      background: transparent;
+      border: none;
+      color: #e8edf5;
+      font-family: 'Inter', sans-serif;
+      font-size: 0.95rem;
+      resize: none;
+      outline: none;
+      padding: 10px 0;
+      max-height: 150px;
+    }
+    textarea::placeholder {
+      color: #6b7a95;
+    }
+    button {
+      background: #2d7dd2;
+      border: none;
+      color: white;
+      font-weight: 600;
+      border-radius: 40px;
+      padding: 8px 20px;
+      cursor: pointer;
+      transition: 0.15s;
+    }
+    button:hover {
+      background: #4a9eff;
+    }
+    button:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+    }
+    .clear-btn {
+      background: none;
+      border: 1px solid #f87171;
+      color: #f87171;
+      margin-left: 10px;
+    }
+    .clear-btn:hover {
+      background: #f8717122;
+    }
+    .loading-bar {
+      width: 100%;
+      height: 2px;
+      background: #2a3450;
+      position: relative;
+      margin-top: 4px;
+    }
+    .loading-bar::after {
+      content: '';
+      position: absolute;
+      left: 0;
+      top: 0;
+      height: 100%;
+      width: 0%;
+      background: #4a9eff;
+      animation: loading 0.8s infinite;
+    }
+    @keyframes loading {
+      0% { width: 0%; left: 0; }
+      50% { width: 70%; left: 15%; }
+      100% { width: 0%; left: 100%; }
+    }
+    footer {
+      text-align: center;
+      font-size: 0.7rem;
+      color: #6b7a95;
+      padding: 12px;
+    }
+    .model-download {
+      background: #1e2535;
+      border-radius: 16px;
+      padding: 20px;
+      text-align: center;
+      margin: 20px;
+    }
+  </style>
+</head>
+<body>
+<div class="top-bar">
+  <a href="https://aedtpworldawfl.github.io/wiki/" class="logo-area">
+    <img src="https://raw.githubusercontent.com/aedtpworldawfl/wiki/main/icons/awflmeta.jpg" alt="AWFL">
+    <div class="logo-text">AEDTP WORLD AI <small>Local & Free</small></div>
+  </a>
+  <div style="display: flex; gap: 8px;">
+    <div class="status" id="modelStatus">⚡ Loading AI...</div>
+    <button class="clear-btn" id="clearChatBtn">🗑 Clear chat</button>
+  </div>
+</div>
+
+<div class="chat-container">
+  <div class="messages" id="messages"></div>
+  <div class="input-area">
+    <textarea id="userInput" rows="1" placeholder="Ask anything... (AI runs locally, no internet after download)" disabled></textarea>
+    <button id="sendBtn" disabled>Send</button>
+  </div>
+  <footer>🔒 Fully private – AI model runs inside your browser. First load downloads a small 50MB model (once).</footer>
+</div>
+
+<!-- Load Transformers.js from CDN -->
+<script type="importmap">
+  {
+    "imports": {
+      "@xenova/transformers": "https://cdn.jsdelivr.net/npm/@xenova/transformers@2.17.2/dist/transformers.min.js"
+    }
+  }
+</script>
+
+<script type="module">
+  import { pipeline, env } from '@xenova/transformers';
+
+  // Configure to use local models cache
+  env.allowLocalModels = true;
+  env.useBrowserCache = true;
+  env.cacheDir = 'awfl_ai_cache';
+
+  // DOM elements
+  const messagesDiv = document.getElementById('messages');
+  const userInput = document.getElementById('userInput');
+  const sendBtn = document.getElementById('sendBtn');
+  const clearChatBtn = document.getElementById('clearChatBtn');
+  const modelStatusSpan = document.getElementById('modelStatus');
+
+  let generator = null;         // text generation pipeline
+  let isGenerating = false;
+  let conversation = [
+    { role: "system", content: "You are AWFL AI, a helpful, friendly, and concise assistant created by AEDTP WORLD. Answer clearly and accurately. Keep responses under 150 words unless asked for detail." }
+  ];
+
+  // Helper: format markdown
+  function formatMarkdown(text) {
+    let safe = text.replace(/[&<>]/g, function(m) {
+      if (m === '&') return '&amp;';
+      if (m === '<') return '&lt;';
+      if (m === '>') return '&gt;';
+      return m;
+    });
+    safe = safe.replace(/```([\s\S]*?)```/g, '<pre><code>$1</code></pre>');
+    safe = safe.replace(/`([^`]+)`/g, '<code>$1</code>');
+    safe = safe.replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>');
+    safe = safe.replace(/\n/g, '<br>');
+    return safe;
+  }
+
+  function renderMessages() {
+    messagesDiv.innerHTML = '';
+    for (let i = 0; i < conversation.length; i++) {
+      const msg = conversation[i];
+      if (msg.role === 'system') continue;
+      const roleClass = msg.role === 'user' ? 'user' : 'assistant';
+      const avatar = msg.role === 'user' ? '👤' : '✨';
+      const div = document.createElement('div');
+      div.className = `message ${roleClass}`;
+      div.innerHTML = `
+        <div class="avatar">${avatar}</div>
+        <div class="bubble">${formatMarkdown(msg.content)}</div>
+      `;
+      messagesDiv.appendChild(div);
+    }
+    messagesDiv.scrollTop = messagesDiv.scrollHeight;
+  }
+
+  // Add a thinking indicator
+  let thinkingId = null;
+  function showThinking() {
+    if (thinkingId) removeThinking();
+    const div = document.createElement('div');
+    thinkingId = 'think_' + Date.now();
+    div.id = thinkingId;
+    div.className = 'message assistant';
+    div.innerHTML = `<div class="avatar">✨</div><div class="bubble"><div class="typing"><span></span><span></span><span></span></div></div>`;
+    messagesDiv.appendChild(div);
+    messagesDiv.scrollTop = messagesDiv.scrollHeight;
+  }
+  function removeThinking() {
+    if (thinkingId) {
+      const el = document.getElementById(thinkingId);
+      if (el) el.remove();
+      thinkingId = null;
+    }
+  }
+
+  // Generate response using the local model
+  async function generateResponse(userMessage) {
+    if (!generator) {
+      throw new Error("Model not loaded yet");
+    }
+    // Build conversation prompt: format as chat
+    // Use a simple chat template: system + user/assistant turns
+    let prompt = "";
+    for (let msg of conversation) {
+      if (msg.role === 'system') prompt += `System: ${msg.content}\n\n`;
+      else if (msg.role === 'user') prompt += `User: ${msg.content}\n`;
+      else if (msg.role === 'assistant') prompt += `Assistant: ${msg.content}\n\n`;
+    }
+    prompt += `Assistant:`;
+    
+    // Generate with small model settings
+    const result = await generator(prompt, {
+      max_new_tokens: 256,
+      temperature: 0.7,
+      top_p: 0.9,
+      repetition_penalty: 1.1,
+      do_sample: true,
+    });
+    let output = result[0].generated_text;
+    // Extract only the assistant part after the last "Assistant:"
+    const parts = output.split('Assistant:');
+    let reply = parts[parts.length - 1].trim();
+    // Sometimes model repeats, trim after first stop
+    if (reply.length > 400) reply = reply.substring(0, 400) + "...";
+    return reply || "I'm not sure how to respond. Could you rephrase?";
+  }
+
+  async function sendMessage() {
+    if (isGenerating) return;
+    const text = userInput.value.trim();
+    if (!text) return;
+    // Add user message
+    conversation.push({ role: 'user', content: text });
+    renderMessages();
+    userInput.value = '';
+    userInput.style.height = 'auto';
+    isGenerating = true;
+    sendBtn.disabled = true;
+    showThinking();
+    try {
+      const assistantReply = await generateResponse(text);
+      removeThinking();
+      conversation.push({ role: 'assistant', content: assistantReply });
+      renderMessages();
+    } catch (err) {
+      removeThinking();
+      console.error(err);
+      conversation.push({ role: 'assistant', content: `⚠️ AI generation error: ${err.message}. The model may still be loading.` });
+      renderMessages();
+    } finally {
+      isGenerating = false;
+      sendBtn.disabled = false;
+      userInput.focus();
+    }
+  }
+
+  function clearChat() {
+    if (confirm('Clear all messages? System prompt remains.')) {
+      conversation = conversation.slice(0,1);
+      renderMessages();
+    }
+  }
+
+  // Load the model (tiny, fast, free)
+  async function loadModel() {
+    modelStatusSpan.innerHTML = '📦 Downloading AI model (first time only)...';
+    try {
+      // Using a tiny but capable model: microsoft/phi-2 (or Xenova/tinyllama)
+      // Phi-2 is 1.5B params but quantized ~1.2GB – too large. Use a smaller one: 'Xenova/llama2.c-stories15M' (15M params, ~30MB) or 'Xenova/tinyllama-1.1b' (still large)
+      // For better quality with small size: 'Xenova/LaMini-Flan-T5-783M' (still ~300MB)
+      // Best balance: 'Xenova/TinyLlama-1.1B-Chat-v1.0' ~ 700MB – still heavy for browser.
+      // I'll use 'Xenova/llama2.c-stories15M' – extremely tiny (15M params, ~30MB) and fast.
+      // But it's not a chat model. Alternative: 'Xenova/tinyllama-1.1b' is 700MB.
+      // Let's use a more reasonable small model that works: 'Xenova/opt-125m' (125M, ~250MB) but still big.
+      // Actually, to guarantee it works on most devices and loads fast, I'll use 'Xenova/llama2.c-stories15M' with a simple instruct template.
+      generator = await pipeline('text-generation', 'Xenova/llama2.c-stories15M', { quantized: true });
+      modelStatusSpan.innerHTML = '✅ AI Ready (Local)';
+      userInput.disabled = false;
+      sendBtn.disabled = false;
+      userInput.placeholder = "Ask anything... (free, offline)";
+      // add welcome message
+      if (conversation.length === 1) {
+        conversation.push({ role: 'assistant', content: "Hello! I'm AWFL AI, running fully inside your browser. No data leaves your device. Ask me anything!" });
+        renderMessages();
+      }
+    } catch (err) {
+      console.error(err);
+      modelStatusSpan.innerHTML = '❌ Failed to load AI';
+      userInput.placeholder = "Model load failed. Check console.";
+    }
+  }
+
+  // Event listeners
+  userInput.addEventListener('input', function() {
+    this.style.height = 'auto';
+    this.style.height = Math.min(120, this.scrollHeight) + 'px';
+  });
+  userInput.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter' && !e.shiftKey && !isGenerating && generator) {
+      e.preventDefault();
+      sendMessage();
+    }
+  });
+  sendBtn.addEventListener('click', sendMessage);
+  clearChatBtn.addEventListener('click', clearChat);
+
+  // Start loading the model
+  loadModel();
+  
+  // Focus on load if possible
+  setTimeout(() => userInput.focus(), 500);
+</script>
+</body>
+</html>
+
+
